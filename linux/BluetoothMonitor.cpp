@@ -29,9 +29,12 @@ BluetoothMonitor::~BluetoothMonitor()
 
 void BluetoothMonitor::registerDBusService()
 {
-    // Match signals for PropertiesChanged on any BlueZ Device interface
+    // Match signals for PropertiesChanged on any BlueZ Device interface.
+    // The trailing QDBusMessage arg lets us recover the object path of the
+    // emitting device — QDBusContext::message() is only valid for method calls,
+    // not signal-driven slots, so it cannot be used here.
     if (!m_dbus.connect("", "", "org.freedesktop.DBus.Properties", "PropertiesChanged",
-                        this, SLOT(onPropertiesChanged(QString, QVariantMap, QStringList))))
+                        this, SLOT(onPropertiesChanged(QString, QVariantMap, QStringList, QDBusMessage))))
     {
         LOG_WARN("Failed to connect to D-Bus PropertiesChanged signal");
     }
@@ -117,7 +120,7 @@ bool BluetoothMonitor::checkAlreadyConnectedDevices()
     return deviceFound;
 }
 
-void BluetoothMonitor::onPropertiesChanged(const QString &interface, const QVariantMap &changedProps, const QStringList &invalidatedProps)
+void BluetoothMonitor::onPropertiesChanged(const QString &interface, const QVariantMap &changedProps, const QStringList &invalidatedProps, const QDBusMessage &msg)
 {
     Q_UNUSED(invalidatedProps);
 
@@ -129,9 +132,9 @@ void BluetoothMonitor::onPropertiesChanged(const QString &interface, const QVari
     if (changedProps.contains("Connected"))
     {
         bool connected = changedProps["Connected"].toBool();
-        QString path = QDBusContext::message().path();
+        QString path = msg.path();
 
-        if (!isAirPodsDevice(path))
+        if (path.isEmpty() || !isAirPodsDevice(path))
         {
             return;
         }

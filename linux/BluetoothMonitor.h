@@ -8,7 +8,7 @@
 typedef QMap<QDBusObjectPath, QMap<QString, QVariantMap>> ManagedObjectList;
 Q_DECLARE_METATYPE(ManagedObjectList)
 
-class BluetoothMonitor : public QObject, protected QDBusContext
+class BluetoothMonitor : public QObject
 {
     Q_OBJECT
 public:
@@ -22,7 +22,7 @@ signals:
     void deviceDisconnected(const QString &macAddress, const QString &deviceName);
 
 private slots:
-    void onPropertiesChanged(const QString &interface, const QVariantMap &changedProps, const QStringList &invalidatedProps);
+    void onPropertiesChanged(const QString &interface, const QVariantMap &changedProps, const QStringList &invalidatedProps, const QDBusMessage &msg);
 
 private:
     QDBusConnection m_dbus;
